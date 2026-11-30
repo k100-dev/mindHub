@@ -26,8 +26,8 @@ do $$
 begin
   if has_table_privilege('anon', 'public.availability_rules', 'select') then raise exception 'anon possui SELECT em disponibilidade'; end if;
   if has_table_privilege('anon', 'public.schedule_blocks', 'select') then raise exception 'anon possui SELECT em bloqueios'; end if;
-  if has_function_privilege('anon', 'public.create_appointment_hold_for_patient(uuid,uuid,timestamptz,integer)', 'execute') then raise exception 'anon pode criar reserva'; end if;
-  if has_function_privilege('authenticated', 'public.create_appointment_hold_for_patient(uuid,uuid,timestamptz,integer)', 'execute') then raise exception 'cliente autenticado acessa mutação reservada ao servidor'; end if;
+  if has_function_privilege('anon', 'public.create_appointment_hold_for_patient(uuid,uuid,timestamptz,integer,uuid)', 'execute') then raise exception 'anon pode criar reserva'; end if;
+  if has_function_privilege('authenticated', 'public.create_appointment_hold_for_patient(uuid,uuid,timestamptz,integer,uuid)', 'execute') then raise exception 'cliente autenticado acessa mutação reservada ao servidor'; end if;
 end $$;
 
 select (public.create_appointment_hold_for_patient('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '2099-01-05 09:00:00-03', 15)).id;
@@ -38,7 +38,7 @@ do $$
 begin
   if (select count(*) from public.profiles) <> 1 then raise exception 'paciente leu perfis de terceiros'; end if;
   if (select count(*) from public.psychologist_profiles where public_slug = 'dra-isadora-bezerra') <> 1 then raise exception 'paciente ativo não acessou perfil verificado'; end if;
-  if (select count(*) from public.availability_rules) <> 1 then raise exception 'paciente ativo não acessou disponibilidade'; end if;
+  if (select count(*) from public.availability_rules) <> 0 then raise exception 'paciente acessou regras internas em vez da consulta de horários pelo servidor'; end if;
   if (select count(*) from public.schedule_blocks) <> 0 then raise exception 'paciente acessou bloqueios ou motivo administrativo'; end if;
 end $$;
 select set_config('request.jwt.claim.sub', '20000000-0000-0000-0000-000000000002', true);

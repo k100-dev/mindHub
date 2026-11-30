@@ -16,11 +16,14 @@ export async function GET(request: Request) {
     .order("created_at", { ascending: false });
   if (error) return jsonError("Não foi possível listar pacientes.", 500);
   const patientIds = (links ?? []).map((item) => item.patient_id);
-  const [{ data: profiles }, { data: patientProfiles }] = patientIds.length ? await Promise.all([
+  const profileResults = patientIds.length ? await Promise.all([
     admin.from("profiles").select("user_id,name,phone").in("user_id", patientIds),
     admin.from("patient_profiles").select("user_id,birth_date").in("user_id", patientIds),
-  ]) : [{ data: [] }, { data: [] }];
-  const { data: appointments } = patientIds.length ? await admin.from("appointments").select("patient_id").eq("psychologist_id", auth.user.id).in("patient_id", patientIds) : { data: [] };
+  ]) : [{ data: [], error: null }, { data: [], error: null }];
+  if (profileResults.some((result) => result.error)) return jsonError("Não foi possível carregar os dados dos pacientes.", 503);
+  const [{ data: profiles }, { data: patientProfiles }] = profileResults;
+  const { data: appointments, error: appointmentsError } = patientIds.length ? await admin.from("appointments").select("patient_id").eq("psychologist_id", auth.user.id).in("patient_id", patientIds) : { data: [], error: null };
+  if (appointmentsError) return jsonError("Não foi possível carregar o histórico dos pacientes.", 503);
   const patients = (links ?? []).map((link) => ({
     ...link,
     profile: profiles?.find((profile) => profile.user_id === link.patient_id),
@@ -42,11 +45,12 @@ export async function POST(request: Request) {
       redirectTo: `${new URL(request.url).origin}/auth/atualizar-senha`,
       data: { role: "PATIENT", name: input.name, phone: input.phone, invited: true },
     });
-    if (authError || !created.user) return jsonError("E-mail já cadastrado ou inválido.", 409);
-    if (input.birthDate) await admin.from("patient_profiles").update({ birth_date: input.birthDate }).eq("user_id", created.user.id);
-    const { data: link, error } = await admin.from("psychologist_patients").insert({ psychologist_id: auth.user.id, patient_id: created.user.id }).select().single();
-    if (error) return jsonError("Não foi possível criar o vínculo com o paciente.", 409);
-    await admin.from("audit_logs").insert({ actor_id: auth.user.id, action: "PATIENT_CREATED", resource_type: "psychologist_patient", resource_id: link.id });
+    if (authError || !created.user) {
+      if (authError?.code === "email_exists" || authError?.code === "user_already_exists") return jsonError("Este e-mail já está cadastrado.", 409);
+      return jsonError("Não foi possível enviar o convite. Tente novamente em instantes.", authError?.status === 429 ? 429 : 503);
+    }
+    const { data: link, error } = await admin.rpc("complete_patient_invitation", { p_professional: auth.user.id, p_patient: created.user.id, p_name: input.name, p_phone: input.phone, p_birth_date: input.birthDate ?? null });
+    if (error || !link) return jsonError("O convite foi enviado, mas o vínculo não foi concluído. A conta de acesso foi preservada. Tente novamente antes de ativar o acesso do paciente.", 503);
     return Response.json({ patient: { id: created.user.id, relationshipId: link.id }, invitationSent: true }, { status: 201 });
   } catch (error) {
     return handleRouteError(error);

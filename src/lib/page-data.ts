@@ -24,7 +24,7 @@ export async function getProfessionalAppointment(id: string) {
   if (!appointment) return null;
   const { data: patient } = await admin.from("profiles").select("name,phone").eq("user_id", appointment.patient_id).single();
   const { data: payment } = await admin.from("payments").select("status,amount").eq("appointment_id", id).order("requested_at", { ascending: false }).limit(1).maybeSingle();
-  return { ...appointment, patient, payment };
+  return { ...appointment, patient, payment, professionalSlug: auth.professional.public_slug };
 }
 
 export async function getPatientArea() {

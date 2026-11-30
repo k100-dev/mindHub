@@ -18,6 +18,7 @@ export async function POST(request: Request, { params }: RouteContext<"/api/appo
       if (/NOT_FOUND/.test(error.message)) return jsonError("Agendamento não encontrado.", 404);
       if (/TOO_LATE/.test(error.message)) return jsonError("Com menos de 24 horas de antecedência, entre em contato com a profissional para remarcar.", 409);
       if (/DEPOSIT_REQUIRED/.test(error.message)) return jsonError("Registre o recebimento do sinal antes de confirmar o atendimento.", 409);
+      if (/INACTIVE_RELATIONSHIP|ACTIVE_PATIENT_REQUIRED/.test(error.message)) return jsonError("A remarcação exige paciente e vínculo ativos. Confira o cadastro antes de continuar.", 409);
       if (/INVALID_AMOUNT/.test(error.message)) return jsonError("Informe o total recebido, maior que o já registrado e até o preço da sessão.", 422);
       if (/SLOT_CONFLICT|UNAVAILABLE_SLOT|BLOCKED_SLOT|PAST_SLOT/.test(error.message)) return jsonError("Este horário não está disponível. Escolha outro.", 409);
       if (/INVALID/.test(error.message)) return jsonError("Esta ação não está disponível para a situação atual. Atualize a página.", 409);

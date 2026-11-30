@@ -16,6 +16,7 @@ export async function POST(request: Request) {
       requested_patient_id: auth.user.id,
       requested_psychologist_id: professional.user_id,
       requested_starts_at: input.startsAt,
+      requested_actor_id: auth.user.id,
     });
     if (error) {
       const conflict = /SLOT_CONFLICT|BLOCKED_SLOT|UNAVAILABLE_SLOT/.test(error.message);

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { StatusBadge } from "@/components/status-badge";
-type Detail = { patient: { name: string; phone: string; birth_date?: string; status: string; relationship: { status: string } }; appointments: { id: string; starts_at: string; status: string }[]; notes?: { id: string; administrative_content: string; created_at: string }[] };
+type Detail = { patient: { name: string; phone: string; birth_date?: string | null; status: string; relationship: { status: string } }; appointments: { id: string; starts_at: string; status: string }[]; notes?: { id: string; administrative_content: string; created_at: string }[] };
 export function PatientDetailWorkspace({ id }: { id: string }) {
   const [detail, setDetail] = useState<Detail | null>(null); const [message, setMessage] = useState("");
   async function load() { const [patientResponse, notesResponse] = await Promise.all([fetch(`/api/patients/${id}`, { cache: "no-store" }), fetch(`/api/patients/${id}/notes`, { cache: "no-store" })]); const patientBody = await patientResponse.json(); const notesBody = await notesResponse.json(); if (!patientResponse.ok) return setMessage(patientBody.error?.message ?? "Não foi possível carregar."); setDetail({ ...patientBody, notes: notesResponse.ok ? notesBody.notes : [] }); }
@@ -12,7 +12,7 @@ export function PatientDetailWorkspace({ id }: { id: string }) {
   async function editPatient(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const form = new FormData(event.currentTarget); setSaving(true); setMessage("");
     try {
-      const response = await fetch(`/api/patients/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: form.get("name"), phone: form.get("phone"), ...(form.get("birthDate") ? { birthDate: form.get("birthDate") } : {}) }) });
+      const response = await fetch(`/api/patients/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: form.get("name"), phone: form.get("phone"), birthDate: form.get("birthDate") || null }) });
       const body = await response.json(); if (!response.ok) throw new Error(body.error?.message ?? "Não foi possível salvar.");
       await load(); setMessage("Dados do paciente atualizados.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Não foi possível conectar."); }

@@ -18,6 +18,13 @@ export const patientSchema = z.object({
   birthDate: z.iso.date().optional(),
 });
 
+export const patientUpdateSchema = patientSchema
+  .pick({ name: true, phone: true, birthDate: true })
+  .partial()
+  .extend({ birthDate: z.iso.date().nullable().optional() })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, "Informe os dados que deseja alterar.");
+
 export const holdSchema = z.object({
   psychologistSlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80),
   startsAt: z.iso.datetime({ offset: true }),
