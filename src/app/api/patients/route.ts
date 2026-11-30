@@ -50,6 +50,7 @@ export async function POST(request: Request) {
       return jsonError("Não foi possível enviar o convite. Tente novamente em instantes.", authError?.status === 429 ? 429 : 503);
     }
     const { data: link, error } = await admin.rpc("complete_patient_invitation", { p_professional: auth.user.id, p_patient: created.user.id, p_name: input.name, p_phone: input.phone, p_birth_date: input.birthDate ?? null });
+    if (error?.code === "23505") return jsonError("Este paciente já possui vínculo com você. Consulte o cadastro existente.", 409);
     if (error || !link) return jsonError("O convite foi enviado, mas o vínculo não foi concluído. A conta de acesso foi preservada. Tente novamente antes de ativar o acesso do paciente.", 503);
     return Response.json({ patient: { id: created.user.id, relationshipId: link.id }, invitationSent: true }, { status: 201 });
   } catch (error) {
