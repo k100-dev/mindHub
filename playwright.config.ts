@@ -11,9 +11,10 @@ export default defineConfig({
   webServer: {
     command: "corepack pnpm dev",
     url: "http://localhost:3000",
-    reuseExistingServer: true,
+    reuseExistingServer: false,
     env: {
       APP_ENV: "test",
+      MINDHUB_PREBANCA: "0",
       NEXT_PUBLIC_SUPABASE_URL: "",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "",

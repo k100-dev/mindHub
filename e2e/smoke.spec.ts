@@ -11,10 +11,10 @@ test("página pública apresenta o produto e protege a agenda", async ({ page })
   await expect(page).toHaveURL(/\/entrar\?next=(%2F|\/)hub(%2F|\/)agendar/);
 });
 
-test("perfil público direciona ao acesso sem renderizar slots", async ({ page }) => {
-  await page.goto("/p/dra-isadora-bezerra");
-  await expect(page.getByRole("heading", { name: /atendimento com Isadora Bezerra/i })).toBeVisible();
-  await expect(page.getByText(/agenda não é exibida publicamente/i)).toBeVisible();
+test("sem banco configurado, perfil público retorna 404 sem inventar uma profissional", async ({ page }) => {
+  const response = await page.goto("/p/dra-isadora-bezerra");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: /atendimento com/i })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /\d{2}:\d{2}/ })).toHaveCount(0);
 });
 
@@ -23,6 +23,9 @@ test("rotas privadas fecham sem Supabase ou sessão e preservam next", async ({ 
   await expect(page).toHaveURL(/\/entrar\?next=(%2F|\/)app/);
   await page.goto("/hub");
   await expect(page).toHaveURL(/\/entrar\?next=(%2F|\/)hub/);
+  await page.goto("/hub/agendar?date=2026-12-05");
+  await expect(page).toHaveURL(/\/entrar\?next=/);
+  expect(new URL(page.url()).searchParams.get("next")).toBe("/hub/agendar?date=2026-12-05");
   await page.goto("/p/dra-isadora-bezerra/horarios");
   await expect(page).toHaveURL(/\/entrar\?next=/);
   const slots = await request.get("/api/public/psychologists/dra-isadora-bezerra/slots");
